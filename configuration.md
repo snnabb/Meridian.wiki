@@ -9,13 +9,26 @@
 | `PORT` | `9090` | 初始面板端口。已保存的面板监听设置优先。 |
 | `DB_PATH` | `meridian.db`；Docker 为 `/app/data/meridian.db` | SQLite 文件位置。 |
 | `PANEL_BIND_ADDR` | `127.0.0.1` | 面板监听地址；远程绑定需要明确配置。 |
-| `PANEL_DOMAIN` | `panel.example.com` | 初始面板允许域名。 |
+| `PANEL_DOMAIN` | `panel.example.com` | 环境管理的面板允许域名；每次启动同步，移除或置空解除限制。面板手动保存或启用原生证书后，以数据库为准。 |
 | `PANEL_ROUTE_DOMAIN` | `example.com` | 初始站点基础域名，可规范化通配前缀。 |
 | `PANEL_TLS_ENABLED` | `false` | 初始原生 TLS 开关，需有有效证书。 |
 | `TRUSTED_PROXY_CIDRS` | 逗号分隔的实际代理 CIDR | 可信代理来源，用于转发头与相关入口校验。 |
 | `ALLOW_INSECURE_HTTP` | `false` | 显式允许非回环的明文管理监听；正式公网不推荐。 |
 
-面板域名、路由域名、监听端口与 TLS 设置初始化后保存在数据库。单纯修改同名启动环境变量，不一定覆盖已保存设置；在“TLS 设置”调整后按提示重启。
+`PANEL_DOMAIN` 是管理面板的允许域名；`PANEL_ROUTE_DOMAIN` 是域名前缀站点使用的基础域名，例如 `media` 会生成 `media.example.com`。两者可以让面板和站点使用不同的公开地址，但 DNS、证书和反向代理仍需同时配置。从 `v1.13.5` 起，环境管理的面板域名随 `PANEL_DOMAIN` 在每次启动时同步；修改后使用新域名，移除或置空后解除旧 Host 限制。在“TLS 设置”手动保存域名或配置原生证书后，该域名改由数据库管理，后续环境变更不会覆盖它。`PANEL_ROUTE_DOMAIN`、监听端口与原生 TLS 开关仍为初始化默认值，已保存的数据库设置优先。分域名反代的完整示例见 [HTTPS 反向代理](https://github.com/snnabb/Meridian/wiki/reverse-proxy#separate-public-domains)。
+
+旧版本未记录域名来源。升级时，仅配置面板域名、未配置节点基础域名或原生 TLS / 证书的 HTTP 部署会按环境管理迁移；其他旧配置保留数据库管理。这类旧 HTTP 部署如需保留域名限制，请保留 `PANEL_DOMAIN`；升级后可在面板保存一次，改为数据库管理。
+
+已有数据目录时，域名变更按以下规则处理。Docker Compose 修改环境后需要重建容器，例如 `docker compose up -d --force-recreate`；仅执行 `docker compose restart` 不会更新容器的环境变量。
+
+| 配置状态 | 替换、置空或删除 `PANEL_DOMAIN` 后重建 / 启动 | 修改位置 |
+| --- | --- | --- |
+| v1.13.5 首次由环境初始化的 HTTP 部署，包括面板和站点基础域名不同 | 同步数据库中的面板域名；置空或删除解除旧 Host 限制，保留站点配置 | 环境变量 |
+| 已在“TLS 设置”手动保存，或配置过原生证书 / HTTPS | 保留数据库中的面板域名 | TLS 设置 |
+| 从旧版升级，已有节点基础域名或原生 TLS / 证书配置 | 保留数据库中的面板域名，因为旧版没有记录来源 | TLS 设置 |
+| 任意已初始化部署的 `PANEL_ROUTE_DOMAIN` | 替换、置空或删除均不覆盖已保存的节点基础域名 | TLS 设置；保存时会检查并迁移相关站点域名 |
+
+因此，旧版分域名部署升级后只修改环境变量，仍可能看到旧的数据库值。这类部署应通过界面更新，不能把所有环境变量都视为每次启动时覆盖数据库的配置。
 
 面板的内部监听端口与网关的公开端口是两件事。站点复制地址及 Telegram 外部地址使用实际公开入口。
 

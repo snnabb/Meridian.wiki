@@ -9,6 +9,7 @@
 - [Docker 部署](https://github.com/snnabb/Meridian/wiki/install-docker)
 - [Windows 与源码](https://github.com/snnabb/Meridian/wiki/install-source)
 - [HTTPS 反向代理](https://github.com/snnabb/Meridian/wiki/reverse-proxy)
+- [面板与站点分域名](https://github.com/snnabb/Meridian/wiki/nginx-separate-domains)
 
 **站点与播放**
 
